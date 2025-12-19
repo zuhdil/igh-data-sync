@@ -26,9 +26,9 @@ def extract_option_sets(db_path: str) -> dict[str, list[str]]:
         Dict mapping entity name to list of option set field names
     """
     # Load entity config to get correct singular names
-    config_path = Path("entities_config.json")
+    config_path = Path("config/entities.json")
     if not config_path.exists():
-        print("❌ entities_config.json not found", file=sys.stderr)
+        print("❌ config/entities.json not found", file=sys.stderr)
         sys.exit(1)
 
     with Path(config_path).open(encoding="utf-8") as f:

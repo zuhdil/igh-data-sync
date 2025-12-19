@@ -18,16 +18,16 @@ import asyncio
 import sys
 import traceback
 
-from lib.auth import DataverseAuth
-from lib.config import load_config, load_entities
-from lib.dataverse_client import DataverseClient
-from lib.validation.database_schema import DatabaseSchemaQuery
-from lib.validation.dataverse_schema import DataverseSchemaFetcher
-from lib.validation.report_generator import ReportGenerator
-from lib.validation.schema_comparer import SchemaComparer
+from ..auth import DataverseAuth
+from ..config import load_config, load_entities
+from ..dataverse_client import DataverseClient
+from ..validation.database_schema import DatabaseSchemaQuery
+from ..validation.dataverse_schema import DataverseSchemaFetcher
+from ..validation.report_generator import ReportGenerator
+from ..validation.schema_comparer import SchemaComparer
 
 
-async def main():
+async def async_main():
     """Main validation workflow."""
     # Parse command-line arguments
     parser = argparse.ArgumentParser(description="Validate Dataverse schema against database")
@@ -56,7 +56,7 @@ async def main():
         # [1/6] Load Configuration
         print("\n[1/6] Loading configuration...")
         config = load_config()
-        entities = load_entities("entities_config.json")
+        entities = load_entities()
         print("✓ Loaded configuration")
         print(f"  - API URL: {config.api_url}")
         print(f"  - Entities to check: {len(entities)}")
@@ -126,5 +126,10 @@ async def main():
         sys.exit(1)
 
 
+def main():
+    """Entry point for console script."""
+    asyncio.run(async_main())
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

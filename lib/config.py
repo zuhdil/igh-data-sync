@@ -91,9 +91,9 @@ def load_config(env_path: str = ".env") -> Config:
     )
 
 
-def load_entities(path: str = "entities_config.json") -> list[str]:
+def load_entities(path: str = "config/entities.json") -> list[str]:
     """
-    Load entity names from entities_config.json.
+    Load entity names from config/entities.json.
 
     Args:
         path: Path to entities configuration file
@@ -115,12 +115,12 @@ def load_entities(path: str = "entities_config.json") -> list[str]:
         config = json.load(f)
 
     if "entities" not in config:
-        msg = "Invalid entities_config.json: missing 'entities' key"
+        msg = "Invalid config/entities.json: missing 'entities' key"
         raise ValueError(msg)
 
     entities = config["entities"]
     if not isinstance(entities, list):
-        msg = "Invalid entities_config.json: 'entities' must be a list"
+        msg = "Invalid config/entities.json: 'entities' must be a list"
         raise TypeError(msg)
 
     entity_names = []
@@ -133,9 +133,9 @@ def load_entities(path: str = "entities_config.json") -> list[str]:
     return entity_names
 
 
-def load_entity_configs(path: str = "entities_config.json") -> list[EntityConfig]:
+def load_entity_configs(path: str = "config/entities.json") -> list[EntityConfig]:
     """
-    Load full entity configurations from entities_config.json.
+    Load full entity configurations from config/entities.json.
 
     Auto-pluralizes entity names for API endpoints if api_name not specified.
     Pluralization: simply adds 's' to the end (e.g., vin_candidate → vin_candidates)
@@ -160,12 +160,12 @@ def load_entity_configs(path: str = "entities_config.json") -> list[EntityConfig
         config = json.load(f)
 
     if "entities" not in config:
-        msg = "Invalid entities_config.json: missing 'entities' key"
+        msg = "Invalid config/entities.json: missing 'entities' key"
         raise ValueError(msg)
 
     entities = config["entities"]
     if not isinstance(entities, list):
-        msg = "Invalid entities_config.json: 'entities' must be a list"
+        msg = "Invalid config/entities.json: 'entities' must be a list"
         raise TypeError(msg)
 
     entity_configs = []

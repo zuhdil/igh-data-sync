@@ -1,8 +1,77 @@
 [project]
-name = "igh-clean-sync"
+name = "igh-data-sync"
 version = "0.1.0"
 description = "Microsoft Dataverse integration toolkit with schema validation and data synchronization"
+readme = "README.md"
 requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Akvo", email = "tech@akvo.org"}
+]
+keywords = [
+    "dataverse",
+    "microsoft-dataverse",
+    "dynamics-365",
+    "crm",
+    "sync",
+    "schema-validation",
+    "odata",
+    "scd2",
+    "temporal-database",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "aiohttp>=3.9.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.31.0",
+]
+
+[project.scripts]
+igh-data-sync = "lib.cli.sync:main"
+igh-data-validate = "lib.cli.validate:main"
+igh-data-generate-optionset = "lib.cli.generate_optionset:main"
+
+[project.urls]
+Homepage = "https://github.com/akvo/igh-data-sync"
+Repository = "https://github.com/akvo/igh-data-sync"
+Issues = "https://github.com/akvo/igh-data-sync/issues"
+
+[project.optional-dependencies]
+dev = [
+    # Linting and formatting
+    "ruff>=0.1.13",
+    "pylint>=3.0.0",
+    # Type checking
+    "mypy>=1.8.0",
+    "types-requests>=2.31.0",
+    # Testing framework and coverage
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-mock>=3.15.0",
+    "aioresponses>=0.7.8",
+    "responses>=0.25.0",
+    # Pre-commit hooks
+    "pre-commit>=3.5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lib"]
 
 [tool.ruff]
 line-length = 120

@@ -82,7 +82,7 @@ This document describes the **actual implementation** of the Dataverse to SQLite
 ### Module Structure (Actual Implementation)
 
 ```
-/home/jacob/akvo/igh-clean-sync/
+/home/jacob/akvo/igh-data-sync/
 ├── sync_dataverse.py              # Main entrypoint (428 lines)
 ├── entities_config.json           # Entity configuration
 ├── .env                           # Credentials (not in git)

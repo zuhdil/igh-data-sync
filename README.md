@@ -151,24 +151,24 @@ Given this configuration:
 ## Project Structure
 
 ```
- igh-clean-sync/
-├── validate_schema.py          # Schema validator entrypoint
-├── sync_dataverse.py            # Sync tool entrypoint
-├── generate_optionset_config.py # Generate option set configuration
-├── entities_config.json         # Entity configuration with filtered sync
+ igh-data-sync/
 ├── config/
+│   ├── entities.json            # Entity configuration with filtered sync
 │   └── optionsets.json          # Option set field configuration
 ├── .env                         # Credentials (not committed)
 ├── .env.example                 # Template
-├── requirements.txt             # Runtime dependencies
-├── requirements-dev.txt         # Development dependencies (NEW)
-├── pyproject.toml               # Project config (pytest, ruff, pylint) (NEW)
+├── pyproject.toml               # Project metadata and dependencies
+├── uv.lock                      # Locked dependencies for reproducible builds
 ├── .pre-commit-config.yaml      # Pre-commit hooks configuration (NEW)
 ├── lib/                         # Reusable utilities
 │   ├── auth.py                  # OAuth authentication with auto-refresh
 │   ├── dataverse_client.py      # Async HTTP client with retry/pagination
 │   ├── config.py                # Configuration loading with entity mapping
 │   ├── type_mapping.py          # Data structures and type mappings
+│   ├── cli/                     # Console script entry points (NEW)
+│   │   ├── sync.py              # Entry point for igh-data-sync command
+│   │   ├── validate.py          # Entry point for igh-data-validate command
+│   │   └── generate_optionset.py # Entry point for igh-data-generate-optionset command
 │   ├── validation/              # Validation components
 │   │   ├── metadata_parser.py   # Parse $metadata XML
 │   │   ├── dataverse_schema.py  # Fetch schemas from Dataverse
@@ -182,9 +182,10 @@ Given this configuration:
 │       ├── sync_state.py        # Sync state management
 │       ├── entity_sync.py       # Individual entity sync logic (NEW)
 │       ├── filtered_sync.py     # Filtered entity transitive closure (NEW)
+│       ├── optionset_detector.py # Detect option set fields (NEW)
 │       ├── reference_verifier.py # FK integrity verification (NEW)
 │       └── relationship_graph.py # FK relationship graph (NEW)
-└── tests/                       # Test suite (107 tests, 65%+ coverage)
+└── tests/                       # Test suite (112 tests, 65%+ coverage)
     ├── conftest.py              # Shared test fixtures
     ├── unit/                    # Unit tests (mirror lib/ structure)
     │   ├── test_auth.py         # OAuth authentication tests
@@ -195,7 +196,8 @@ Given this configuration:
     │   ├── sync/
     │   │   ├── test_database.py # Database operations tests
     │   │   ├── test_database_optionset_detection.py # Option set detection tests
-    │   │   └── test_optionset_detector.py # Option set detector tests
+    │   │   ├── test_optionset_detector.py # Option set detector tests
+    │   │   └── test_reference_verifier_scd2.py # SCD2 reference verification tests
     │   └── validation/
     │       ├── test_metadata_parser.py # XML parsing tests
     │       ├── test_metadata_parser_optionsets.py # Option set config tests
@@ -211,18 +213,187 @@ Given this configuration:
 
 ## Installation
 
+### As a Library (Install from PyPI or Git)
+
+**From PyPI (when published):**
 ```bash
-# Create virtual environment
-python3 -m venv .venv
+# Install with UV
+uv pip install igh-data-sync
 
-# Activate virtual environment
-# On Linux/macOS:
+# Or with pip
+pip install igh-data-sync
+```
+
+**From Git repository:**
+```bash
+# Install with UV
+uv pip install git+https://github.com/akvo/igh-data-sync.git
+
+# Or with pip
+pip install git+https://github.com/akvo/igh-data-sync.git
+```
+
+After installation, the following CLI commands will be available:
+- `igh-data-sync` - Sync Dataverse data to SQLite
+- `igh-data-validate` - Validate database schema against Dataverse
+- `igh-data-generate-optionset` - Generate option set configuration
+
+## Using as a Library
+
+You can use this package programmatically in your Python projects:
+
+### Installation in Your Project
+
+**Using UV:**
+```bash
+# Add to your project
+uv add igh-data-sync
+
+# Or from Git
+uv add git+https://github.com/akvo/igh-data-sync.git
+```
+
+**Using pip:**
+```bash
+pip install igh-data-sync
+# Or: pip install git+https://github.com/akvo/igh-data-sync.git
+```
+
+**Or add to pyproject.toml:**
+```toml
+[project.dependencies]
+igh-data-sync = { git = "https://github.com/akvo/igh-data-sync.git" }
+```
+
+### Example Usage
+
+**Basic sync workflow:**
+```python
+import asyncio
+from lib.auth import DataverseAuth
+from lib.config import load_config, load_entity_configs
+from lib.dataverse_client import DataverseClient
+from lib.sync.database import DatabaseManager
+from lib.cli.sync import run_sync_workflow
+
+async def sync_dataverse():
+    # Load configuration
+    config = load_config()  # Reads from .env
+    entities = load_entity_configs()  # Reads from config/entities.json
+
+    # Authenticate
+    auth = DataverseAuth(config)
+    token = auth.get_token()
+
+    # Run sync
+    async with DataverseClient(config, token) as client:
+        db_manager = DatabaseManager(config.sqlite_db_path)
+        await run_sync_workflow(
+            client=client,
+            config=config,
+            entities=entities,
+            db_manager=db_manager,
+            verify_references=True  # Optional: verify FK integrity
+        )
+
+# Run the sync
+asyncio.run(sync_dataverse())
+```
+
+**Using individual components:**
+```python
+from lib.validation.metadata_parser import MetadataParser
+from lib.type_mapping import map_edm_to_db_type
+
+# Parse Dataverse metadata
+parser = MetadataParser(target_db="sqlite")
+schemas = parser.parse_metadata_xml(xml_content)
+
+# Work with schemas
+for entity_name, schema in schemas.items():
+    print(f"Entity: {entity_name}")
+    print(f"  Primary Key: {schema.primary_key}")
+    print(f"  Columns: {len(schema.columns)}")
+    for col in schema.columns:
+        print(f"    - {col.name}: {col.data_type}")
+```
+
+**Custom entity filtering:**
+```python
+from lib.config import EntityConfig
+from lib.sync.filtered_sync import FilteredSyncManager
+
+# Create custom entity configurations
+entities = [
+    EntityConfig(
+        name="account",
+        api_name="accounts",
+        filtered=True,
+        description="Custom filtered sync"
+    ),
+    EntityConfig(
+        name="contact",
+        api_name="contacts",
+        filtered=False,
+        description="Full sync"
+    )
+]
+
+# Use in your sync workflow
+# ... (same as basic example above)
+```
+
+**Schema validation:**
+```python
+from lib.validation.dataverse_schema import DataverseSchemaFetcher
+from lib.validation.database_schema import DatabaseSchemaQuery
+from lib.validation.schema_comparer import SchemaComparer
+
+async def validate_schema():
+    # Fetch Dataverse schemas
+    fetcher = DataverseSchemaFetcher(client, target_db="sqlite")
+    dv_schemas = await fetcher.fetch_schemas_from_metadata(entity_names)
+
+    # Query database schemas
+    db_query = DatabaseSchemaQuery(config, db_type="sqlite")
+    db_schemas = db_query.query_all_schemas(entity_names)
+
+    # Compare
+    comparer = SchemaComparer(target_db="sqlite")
+    differences = comparer.compare_all(dv_schemas, db_schemas)
+
+    # Check for errors
+    errors = [d for d in differences if d.severity == "ERROR"]
+    if errors:
+        print(f"Found {len(errors)} schema errors!")
+
+    return differences
+```
+
+**Note:** The library requires:
+- Configuration files: `.env` (credentials) and `config/entities.json` (entity config)
+- Environment variables: `DATAVERSE_API_URL`, `DATAVERSE_CLIENT_ID`, `DATAVERSE_CLIENT_SECRET`, `DATAVERSE_SCOPE`, `SQLITE_DB_PATH`
+
+See [Configuration](#configuration) section for details.
+
+### For Development
+
+**Using UV (recommended):**
+
+```bash
+# Install UV if not already installed
+# See: https://docs.astral.sh/uv/getting-started/installation/
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Create virtual environment and install dependencies
+uv venv
 source .venv/bin/activate
-# On Windows:
-# .venv\Scripts\activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install runtime dependencies only
+uv sync
+
+# Install with dev dependencies (for development)
+uv sync --all-extras
 
 # Copy environment template
 cp .env.example .env
@@ -231,13 +402,26 @@ cp .env.example .env
 vim .env
 ```
 
+**Using pip (alternative):**
+
+```bash
+# Install in editable mode with all optional dependencies
+pip install -e .[dev]
+
+# Or runtime dependencies only
+pip install -e .
+```
+
 ## Development Setup
 
 ### Install Development Dependencies
 
 ```bash
-# Install dev dependencies (includes test, lint, format tools)
-pip install -r requirements-dev.txt
+# Using UV (recommended)
+uv sync --all-extras
+
+# Using pip (alternative)
+pip install -e .[dev]
 ```
 
 **Development tools included:**
@@ -294,7 +478,7 @@ pytest -k "test_filtered_sync"
 ```
 
 **Test Statistics:**
-- 107 tests total (10 new SCD2 tests added)
+- 112 tests total (10 new SCD2 tests added)
 - Code coverage: 65%+
 - All tests passing
 
@@ -337,7 +521,7 @@ SQLITE_DB_PATH=../dataverse_complete.db
 # POSTGRES_CONNECTION_STRING=postgresql://user:password@localhost:5432/dbname
 ```
 
-### entities_config.json
+### config/entities.json
 
 Lists entities to sync/validate with singular/plural name mapping:
 ```json
@@ -386,18 +570,18 @@ Defines which fields are option sets (enums) for proper INTEGER column types:
 
 ```bash
 # 1. Run initial sync (creates TEXT columns and detects option sets)
-python sync_dataverse.py
+igh-data-sync
 
 # 2. Generate config from detected option sets
 mkdir -p config
-python generate_optionset_config.py > config/optionsets.json
+igh-data-generate-optionset > config/optionsets.json
 
 # 3. Review generated config
 cat config/optionsets.json
 
 # 4. Delete database and re-sync with INTEGER columns
 rm dataverse_complete.db
-python sync_dataverse.py
+igh-data-sync
 ```
 
 **After setup:** The config is loaded automatically on every sync. Regenerate when adding new entities or if Dataverse schema changes.
@@ -443,7 +627,7 @@ The following Dataverse entities are **intentionally excluded** from sync:
 - **Portal entities**: Not applicable to this integration
 - **Generic addresses**: Using specific address1/2/3 entities instead
 
-These entities were identified by analyzing foreign key references in the synced entities against the full Dataverse $metadata. They can be added to `entities_config.json` if needed in the future.
+These entities were identified by analyzing foreign key references in the synced entities against the full Dataverse $metadata. They can be added to `config/entities.json` if needed in the future.
 
 ## Usage
 
@@ -452,18 +636,15 @@ These entities were identified by analyzing foreign key references in the synced
 Validate database schema against Dataverse $metadata:
 
 ```bash
-# Activate virtualenv first
-source .venv/bin/activate
-
-# Basic validation (auto-detect database type)
-python validate_schema.py
+# Schema validation
+igh-data-validate
 
 # Specify database type
-python validate_schema.py --db-type sqlite
-python validate_schema.py --db-type postgresql
+igh-data-validate --db-type sqlite
+igh-data-validate --db-type postgresql
 
 # Custom report paths
-python validate_schema.py \
+igh-data-validate \
   --json-report reports/schema.json \
   --md-report reports/schema.md
 ```
@@ -473,11 +654,11 @@ python validate_schema.py \
 Sync Dataverse entities to SQLite with integrated schema validation:
 
 ```bash
-# Activate virtualenv first
-source .venv/bin/activate
+# Data synchronization
+igh-data-sync
 
-# Run sync
-python sync_dataverse.py
+# Sync with reference verification
+igh-data-sync --verify
 ```
 
 The sync tool automatically:
@@ -536,10 +717,10 @@ Verify foreign key integrity after sync to ensure the synced subset is self-cont
 
 ```bash
 # Normal sync
-python sync_dataverse.py
+igh-data-sync
 
 # Sync with reference verification
-python sync_dataverse.py --verify
+igh-data-sync --verify
 ```
 
 **What it does:**
@@ -614,7 +795,7 @@ pytest --cov=lib --cov-report=term-missing tests/
 
 ### Test Coverage
 
-Current coverage: **65%+** (107 tests passing)
+Current coverage: **65%+** (112 tests passing)
 
 **Coverage by module:**
 - lib/auth.py: 96.77%
@@ -743,7 +924,7 @@ Example CI workflow:
 - ✅ Sync state tracking (_sync_state, _sync_log)
 - ✅ SCD2 UPSERT operations with change detection
 - ✅ Option set configuration for INTEGER columns
-- ✅ 107 tests (65%+ coverage), all passing
+- ✅ 112 tests (65%+ coverage), all passing
 - ✅ Pre-commit hooks (ruff, pylint)
 - ✅ Type checking and linting
 

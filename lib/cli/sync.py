@@ -20,18 +20,18 @@ import asyncio
 import sys
 import traceback
 
-from lib.auth import DataverseAuth
-from lib.config import load_config, load_entity_configs
-from lib.dataverse_client import DataverseClient
-from lib.sync.database import DatabaseManager
-from lib.sync.entity_sync import sync_entity
-from lib.sync.filtered_sync import FilteredSyncManager
-from lib.sync.reference_verifier import ReferenceVerifier
-from lib.sync.relationship_graph import RelationshipGraph
-from lib.sync.schema_initializer import initialize_tables
-from lib.sync.sync_state import SyncStateManager
-from lib.validation.dataverse_schema import DataverseSchemaFetcher
-from lib.validation.validator import validate_schema_before_sync
+from ..auth import DataverseAuth
+from ..config import load_config, load_entity_configs
+from ..dataverse_client import DataverseClient
+from ..sync.database import DatabaseManager
+from ..sync.entity_sync import sync_entity
+from ..sync.filtered_sync import FilteredSyncManager
+from ..sync.reference_verifier import ReferenceVerifier
+from ..sync.relationship_graph import RelationshipGraph
+from ..sync.schema_initializer import initialize_tables
+from ..sync.sync_state import SyncStateManager
+from ..validation.dataverse_schema import DataverseSchemaFetcher
+from ..validation.validator import validate_schema_before_sync
 
 # Maximum length of error message to display in failure report
 MAX_ERROR_MESSAGE_LENGTH = 100
@@ -291,7 +291,7 @@ async def run_sync_workflow(client, config, entities, db_manager, verify_referen
     _print_summary(total_added, total_updated)
 
 
-async def main(verify_references=False):
+async def async_main(verify_references=False):
     """
     Main entry point - thin shell for configuration and authentication.
 
@@ -329,7 +329,8 @@ async def main(verify_references=False):
         sys.exit(1)
 
 
-if __name__ == "__main__":
+def main():
+    """Entry point for console script."""
     parser = argparse.ArgumentParser(description="Sync Dataverse entities to SQLite database")
     parser.add_argument(
         "--verify",
@@ -338,4 +339,8 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    asyncio.run(main(verify_references=args.verify))
+    asyncio.run(async_main(verify_references=args.verify))
+
+
+if __name__ == "__main__":
+    main()

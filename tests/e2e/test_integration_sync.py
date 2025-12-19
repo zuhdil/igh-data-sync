@@ -7,7 +7,7 @@ import pytest
 
 from lib.config import EntityConfig
 from lib.sync.database import DatabaseManager
-from sync_dataverse import run_sync_workflow
+from lib.cli.sync import run_sync_workflow
 from tests.helpers.fake_dataverse_client import FakeDataverseClient
 
 
