@@ -7,6 +7,40 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+try:
+    # Python 3.9+
+    from importlib.resources import files
+except ImportError:
+    # Fallback for older Python versions
+    from importlib_resources import files  # type: ignore[import-not-found,no-redef]
+
+
+def _get_default_config_path(filename: str) -> Path:
+    """
+    Get path to bundled config file in installed package.
+
+    Args:
+        filename: Name of config file (e.g., 'entities.json')
+
+    Returns:
+        Path to bundled config file
+
+    Raises:
+        FileNotFoundError: If bundled config file not found
+    """
+    try:
+        package_config = files("igh_data_sync") / "config" / filename
+        # Verify it exists by attempting to read it
+        if hasattr(package_config, "read_text"):
+            package_config.read_text()
+            return Path(str(package_config))
+    except (FileNotFoundError, AttributeError, ModuleNotFoundError) as e:
+        msg = f"Bundled config file not found: igh_data_sync/config/{filename}"
+        raise FileNotFoundError(msg) from e
+
+    msg = f"Bundled config file not found: igh_data_sync/config/{filename}"
+    raise FileNotFoundError(msg)
+
 
 @dataclass
 class Config:
@@ -42,12 +76,14 @@ class EntityConfig:
     description: str
 
 
-def load_config(env_path: str = ".env") -> Config:
+def load_config(env_path: str | None = None) -> Config:
     """
-    Load configuration from .env file.
+    Load configuration from .env file or system environment variables.
 
     Args:
-        env_path: Path to .env file (default: '.env')
+        env_path: Path to .env file (default: '.env' in current directory).
+                 If the file doesn't exist, falls back to system environment variables.
+                 Pass None to skip .env file loading and use only system env vars.
 
     Returns:
         Config object with loaded settings
@@ -55,7 +91,14 @@ def load_config(env_path: str = ".env") -> Config:
     Raises:
         ValueError: If required configuration is missing
     """
-    load_dotenv(env_path)
+    # Default to .env in current directory if not specified
+    if env_path is None:
+        env_path = ".env"
+
+    # Load .env file if it exists, otherwise use system environment variables
+    if Path(env_path).exists():
+        load_dotenv(env_path)
+    # If .env doesn't exist, load_dotenv() does nothing and we use system env vars
 
     # Required fields
     api_url = os.getenv("DATAVERSE_API_URL")
@@ -91,12 +134,13 @@ def load_config(env_path: str = ".env") -> Config:
     )
 
 
-def load_entities(path: str = "config/entities.json") -> list[str]:
+def load_entities(path: str | None = None) -> list[str]:
     """
-    Load entity names from config/entities.json.
+    Load entity names from entities.json.
 
     Args:
-        path: Path to entities configuration file
+        path: Path to entities configuration file.
+             If None, uses bundled igh_data_sync/config/entities.json
 
     Returns:
         List of entity names (logical names, singular form)
@@ -105,11 +149,14 @@ def load_entities(path: str = "config/entities.json") -> list[str]:
         FileNotFoundError: If config file doesn't exist
         ValueError: If config file is invalid
     """
-    config_path = Path(path)
-
-    if not config_path.exists():
-        msg = f"Entity configuration file not found: {path}"
-        raise FileNotFoundError(msg)
+    # Use bundled config if path not specified
+    if path is None:
+        config_path = _get_default_config_path("entities.json")
+    else:
+        config_path = Path(path)
+        if not config_path.exists():
+            msg = f"Entity configuration file not found: {path}"
+            raise FileNotFoundError(msg)
 
     with Path(config_path).open(encoding="utf-8") as f:
         config = json.load(f)
@@ -133,15 +180,16 @@ def load_entities(path: str = "config/entities.json") -> list[str]:
     return entity_names
 
 
-def load_entity_configs(path: str = "config/entities.json") -> list[EntityConfig]:
+def load_entity_configs(path: str | None = None) -> list[EntityConfig]:
     """
-    Load full entity configurations from config/entities.json.
+    Load full entity configurations from entities.json.
 
     Auto-pluralizes entity names for API endpoints if api_name not specified.
     Pluralization: simply adds 's' to the end (e.g., vin_candidate → vin_candidates)
 
     Args:
-        path: Path to entities configuration file
+        path: Path to entities configuration file.
+             If None, uses bundled igh_data_sync/config/entities.json
 
     Returns:
         List of EntityConfig objects with both name (singular) and api_name (plural)
@@ -150,11 +198,14 @@ def load_entity_configs(path: str = "config/entities.json") -> list[EntityConfig
         FileNotFoundError: If config file doesn't exist
         ValueError: If config file is invalid
     """
-    config_path = Path(path)
-
-    if not config_path.exists():
-        msg = f"Entity configuration file not found: {path}"
-        raise FileNotFoundError(msg)
+    # Use bundled config if path not specified
+    if path is None:
+        config_path = _get_default_config_path("entities.json")
+    else:
+        config_path = Path(path)
+        if not config_path.exists():
+            msg = f"Entity configuration file not found: {path}"
+            raise FileNotFoundError(msg)
 
     with Path(config_path).open(encoding="utf-8") as f:
         config = json.load(f)

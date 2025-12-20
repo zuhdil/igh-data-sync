@@ -73,6 +73,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["igh_data_sync"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"igh_data_sync/config" = "igh_data_sync/config"
+
 [tool.ruff]
 line-length = 120
 target-version = "py39"

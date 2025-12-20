@@ -27,7 +27,7 @@ from ..validation.report_generator import ReportGenerator
 from ..validation.schema_comparer import SchemaComparer
 
 
-async def async_main():
+async def async_main():  # noqa: PLR0915
     """Main validation workflow."""
     # Parse command-line arguments
     parser = argparse.ArgumentParser(description="Validate Dataverse schema against database")
@@ -46,6 +46,23 @@ async def async_main():
         default="schema_validation_report.md",
         help="Path for Markdown report (default: schema_validation_report.md)",
     )
+    parser.add_argument(
+        "--env-file",
+        type=str,
+        default=None,
+        help=(
+            "Path to .env file (default: .env in current directory). "
+            "If file doesn't exist, uses system environment variables."
+        ),
+    )
+    parser.add_argument(
+        "--entities-config",
+        type=str,
+        default=None,
+        help=(
+            "Path to entities.json config file (default: bundled igh_data_sync/config/entities.json)"
+        ),
+    )
     args = parser.parse_args()
 
     print("=" * 60)
@@ -55,8 +72,8 @@ async def async_main():
     try:
         # [1/6] Load Configuration
         print("\n[1/6] Loading configuration...")
-        config = load_config()
-        entities = load_entities()
+        config = load_config(env_path=args.env_file)
+        entities = load_entities(path=args.entities_config)
         print("✓ Loaded configuration")
         print(f"  - API URL: {config.api_url}")
         print(f"  - Entities to check: {len(entities)}")

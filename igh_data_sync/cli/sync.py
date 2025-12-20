@@ -37,11 +37,16 @@ from ..validation.validator import validate_schema_before_sync
 MAX_ERROR_MESSAGE_LENGTH = 100
 
 
-def _load_configuration():
-    """Load configuration and entity configs."""
+def _load_configuration(env_file=None, entities_config=None):
+    """Load configuration and entity configs.
+
+    Args:
+        env_file: Path to .env file (default: .env in current directory)
+        entities_config: Path to entities.json (default: bundled igh_data_sync/config/entities.json)
+    """
     print("\n[1/7] Loading configuration...")
-    config = load_config()
-    entities = load_entity_configs()
+    config = load_config(env_path=env_file)
+    entities = load_entity_configs(path=entities_config)
     print(f"  ✓ Loaded config for {len(entities)} entities")
     print(f"  ✓ Database: {config.sqlite_db_path}")
     return config, entities
@@ -291,7 +296,7 @@ async def run_sync_workflow(client, config, entities, db_manager, verify_referen
     _print_summary(total_added, total_updated)
 
 
-async def async_main(verify_references=False):
+async def async_main(verify_references=False, env_file=None, entities_config=None):
     """
     Main entry point - thin shell for configuration and authentication.
 
@@ -303,6 +308,8 @@ async def async_main(verify_references=False):
 
     Args:
         verify_references: If True, verify reference integrity after sync
+        env_file: Path to .env file (default: .env in current directory)
+        entities_config: Path to entities.json (default: bundled igh_data_sync/config/entities.json)
     """
     print("=" * 60)
     print("DATAVERSE TO SQLITE SYNC")
@@ -310,7 +317,7 @@ async def async_main(verify_references=False):
 
     try:
         # [1-2] Load config and authenticate
-        config, entities = _load_configuration()
+        config, entities = _load_configuration(env_file=env_file, entities_config=entities_config)
         token = _authenticate(config)
 
         # [3-8] Run sync workflow
@@ -337,9 +344,30 @@ def main():
         action="store_true",
         help=("Verify reference integrity after sync (exits with error if dangling references found)"),
     )
+    parser.add_argument(
+        "--env-file",
+        type=str,
+        default=None,
+        help=(
+            "Path to .env file (default: .env in current directory). "
+            "If file doesn't exist, uses system environment variables."
+        ),
+    )
+    parser.add_argument(
+        "--entities-config",
+        type=str,
+        default=None,
+        help=(
+            "Path to entities.json config file (default: bundled igh_data_sync/config/entities.json)"
+        ),
+    )
     args = parser.parse_args()
 
-    asyncio.run(async_main(verify_references=args.verify))
+    asyncio.run(async_main(
+        verify_references=args.verify,
+        env_file=args.env_file,
+        entities_config=args.entities_config,
+    ))
 
 
 if __name__ == "__main__":
