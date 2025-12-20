@@ -160,7 +160,7 @@ Given this configuration:
 ├── pyproject.toml               # Project metadata and dependencies
 ├── uv.lock                      # Locked dependencies for reproducible builds
 ├── .pre-commit-config.yaml      # Pre-commit hooks configuration (NEW)
-├── lib/                         # Reusable utilities
+├── igh_data_sync/                         # Reusable utilities
 │   ├── auth.py                  # OAuth authentication with auto-refresh
 │   ├── dataverse_client.py      # Async HTTP client with retry/pagination
 │   ├── config.py                # Configuration loading with entity mapping
@@ -187,7 +187,7 @@ Given this configuration:
 │       └── relationship_graph.py # FK relationship graph (NEW)
 └── tests/                       # Test suite (112 tests, 65%+ coverage)
     ├── conftest.py              # Shared test fixtures
-    ├── unit/                    # Unit tests (mirror lib/ structure)
+    ├── unit/                    # Unit tests (mirror igh_data_sync/ structure)
     │   ├── test_auth.py         # OAuth authentication tests
     │   ├── test_config.py       # Configuration tests
     │   ├── test_dataverse_client.py # API client tests
@@ -270,11 +270,11 @@ igh-data-sync = { git = "https://github.com/akvo/igh-data-sync.git" }
 **Basic sync workflow:**
 ```python
 import asyncio
-from lib.auth import DataverseAuth
-from lib.config import load_config, load_entity_configs
-from lib.dataverse_client import DataverseClient
-from lib.sync.database import DatabaseManager
-from lib.cli.sync import run_sync_workflow
+from igh_data_sync.auth import DataverseAuth
+from igh_data_sync.config import load_config, load_entity_configs
+from igh_data_sync.dataverse_client import DataverseClient
+from igh_data_sync.sync.database import DatabaseManager
+from igh_data_sync.cli.sync import run_sync_workflow
 
 async def sync_dataverse():
     # Load configuration
@@ -302,8 +302,8 @@ asyncio.run(sync_dataverse())
 
 **Using individual components:**
 ```python
-from lib.validation.metadata_parser import MetadataParser
-from lib.type_mapping import map_edm_to_db_type
+from igh_data_sync.validation.metadata_parser import MetadataParser
+from igh_data_sync.type_mapping import map_edm_to_db_type
 
 # Parse Dataverse metadata
 parser = MetadataParser(target_db="sqlite")
@@ -320,8 +320,8 @@ for entity_name, schema in schemas.items():
 
 **Custom entity filtering:**
 ```python
-from lib.config import EntityConfig
-from lib.sync.filtered_sync import FilteredSyncManager
+from igh_data_sync.config import EntityConfig
+from igh_data_sync.sync.filtered_sync import FilteredSyncManager
 
 # Create custom entity configurations
 entities = [
@@ -345,9 +345,9 @@ entities = [
 
 **Schema validation:**
 ```python
-from lib.validation.dataverse_schema import DataverseSchemaFetcher
-from lib.validation.database_schema import DatabaseSchemaQuery
-from lib.validation.schema_comparer import SchemaComparer
+from igh_data_sync.validation.dataverse_schema import DataverseSchemaFetcher
+from igh_data_sync.validation.database_schema import DatabaseSchemaQuery
+from igh_data_sync.validation.schema_comparer import SchemaComparer
 
 async def validate_schema():
     # Fetch Dataverse schemas
@@ -486,23 +486,23 @@ pytest -k "test_filtered_sync"
 
 ```bash
 # Check code style (ruff)
-ruff check lib/ tests/
+ruff check igh_data_sync/ tests/
 
 # Auto-fix issues
-ruff check --fix lib/ tests/
+ruff check --fix igh_data_sync/ tests/
 
 # Format code
-ruff format lib/ tests/
+ruff format igh_data_sync/ tests/
 
 # Run pylint
-pylint lib/ tests/
+pylint igh_data_sync/ tests/
 ```
 
 ### Type Checking
 
 ```bash
 # Run type checker (if mypy is added)
-mypy lib/
+mypy igh_data_sync/
 ```
 
 ## Configuration
@@ -798,13 +798,13 @@ pytest --cov=lib --cov-report=term-missing tests/
 Current coverage: **65%+** (112 tests passing)
 
 **Coverage by module:**
-- lib/auth.py: 96.77%
-- lib/dataverse_client.py: 50.00%
-- lib/sync/database.py: 92%+ (includes SCD2 and junction table temporal tracking)
-- lib/sync/entity_sync.py: 57.50%
-- lib/sync/filtered_sync.py: 63.24%
-- lib/validation/validator.py: 84.51%
-- lib/type_mapping.py: 84.62%
+- igh_data_sync/auth.py: 96.77%
+- igh_data_sync/dataverse_client.py: 50.00%
+- igh_data_sync/sync/database.py: 92%+ (includes SCD2 and junction table temporal tracking)
+- igh_data_sync/sync/entity_sync.py: 57.50%
+- igh_data_sync/sync/filtered_sync.py: 63.24%
+- igh_data_sync/validation/validator.py: 84.51%
+- igh_data_sync/type_mapping.py: 84.62%
 
 **Test types:**
 - **Unit tests** (tests/unit/): Individual component testing

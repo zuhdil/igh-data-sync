@@ -43,7 +43,7 @@ Dataverse API responses already include both code and label:
 
 ### Step 1: Create Option Set Detector
 
-**File**: `lib/sync/optionset_detector.py` (NEW)
+**File**: `igh_data_sync/sync/optionset_detector.py` (NEW)
 
 ```python
 """Detect option sets from API response data."""
@@ -168,7 +168,7 @@ class OptionSetDetector:
 
 ### Step 2: Update DatabaseManager to Create Tables Dynamically
 
-**File**: `lib/sync/database.py`
+**File**: `igh_data_sync/sync/database.py`
 
 Add methods after `init_sync_tables()`:
 
@@ -364,7 +364,7 @@ def clear_junction_records(
 
 ### Step 3: Integrate into Sync Process
 
-**File**: `lib/sync/database.py` - Update `upsert_batch()` method
+**File**: `igh_data_sync/sync/database.py` - Update `upsert_batch()` method
 
 Find the `upsert_batch` method and update it to detect and populate option sets:
 
@@ -457,7 +457,7 @@ def upsert_batch(
 
 import pytest
 
-from lib.sync.optionset_detector import OptionSetDetector
+from igh_data_sync.sync.optionset_detector import OptionSetDetector
 
 
 class TestOptionSetDetector:
@@ -554,8 +554,8 @@ class TestOptionSetDetector:
 
 import pytest
 
-from lib.sync.database import DatabaseManager
-from lib.type_mapping import TableSchema
+from igh_data_sync.sync.database import DatabaseManager
+from igh_data_sync.type_mapping import TableSchema
 
 
 class TestDatabaseOptionSetDetection:
@@ -609,7 +609,7 @@ class TestDatabaseOptionSetDetection:
 
     def test_populate_detected_option_sets_single_select(self):
         """Test populating single-select option set."""
-        from lib.sync.optionset_detector import DetectedOptionSet
+        from igh_data_sync.sync.optionset_detector import DetectedOptionSet
 
         # Create entity table
         self.db.execute("CREATE TABLE accounts (accountid TEXT PRIMARY KEY, statuscode INTEGER)")
@@ -644,7 +644,7 @@ class TestDatabaseOptionSetDetection:
 
     def test_populate_detected_option_sets_multi_select(self):
         """Test populating multi-select option set."""
-        from lib.sync.optionset_detector import DetectedOptionSet
+        from igh_data_sync.sync.optionset_detector import DetectedOptionSet
 
         # Create entity table
         self.db.execute("CREATE TABLE accounts (accountid TEXT PRIMARY KEY)")
@@ -730,14 +730,14 @@ EOF
 ## Files to Create/Modify
 
 **New Files**:
-- `lib/sync/optionset_detector.py` - Option set detection logic
+- `igh_data_sync/sync/optionset_detector.py` - Option set detection logic
 - `tests/unit/sync/test_optionset_detector.py` - Detector tests
 - `tests/unit/sync/test_database_optionset_detection.py` - Integration tests
 
 **Modified Files**:
-- `lib/sync/database.py` - Add dynamic table creation and detection integration
+- `igh_data_sync/sync/database.py` - Add dynamic table creation and detection integration
 
 **No Changes Needed**:
-- `lib/validation/metadata_parser.py` - Not involved
-- `lib/type_mapping.py` - Not needed for Plan C
-- `lib/sync/schema_initializer.py` - Not needed (tables created dynamically)
+- `igh_data_sync/validation/metadata_parser.py` - Not involved
+- `igh_data_sync/type_mapping.py` - Not needed for Plan C
+- `igh_data_sync/sync/schema_initializer.py` - Not needed (tables created dynamically)

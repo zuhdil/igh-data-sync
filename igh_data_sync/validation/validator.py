@@ -6,9 +6,9 @@ Validates schema against Dataverse $metadata before syncing.
 
 import sys
 
-from lib.validation.database_schema import DatabaseSchemaQuery
-from lib.validation.dataverse_schema import DataverseSchemaFetcher
-from lib.validation.schema_comparer import SchemaComparer
+from igh_data_sync.validation.database_schema import DatabaseSchemaQuery
+from igh_data_sync.validation.dataverse_schema import DataverseSchemaFetcher
+from igh_data_sync.validation.schema_comparer import SchemaComparer
 
 
 async def validate_schema_before_sync(config, entities, client, _db_manager):
